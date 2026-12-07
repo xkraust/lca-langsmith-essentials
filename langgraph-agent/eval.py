@@ -39,7 +39,7 @@ def main() -> None:
         evaluation_target,
         data=dataset,
         evaluators=[ingredient_stock_evaluator],
-        experiment_prefix="stock-baseline",
+        experiment_prefix="stock-fixed",
     )
 
 
