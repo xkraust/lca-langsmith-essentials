@@ -84,13 +84,17 @@ async def healthz(request: Request) -> JSONResponse:
 
 async def config(request: Request) -> JSONResponse:
     """Everything the sidebar's Session block needs, resolved server side."""
+    key_var = (
+        "ANTHROPIC_API_KEY" if MODEL_NAME.startswith("anthropic:") else "OPENAI_API_KEY"
+    )
     return JSONResponse(
         {
             "server_id": SERVER_ID,
             "model": MODEL_NAME,
             "tracing": _tracing_enabled(),
             "project": os.getenv("LANGSMITH_PROJECT", "default"),
-            "openai_key_set": bool(os.getenv("OPENAI_API_KEY")),
+            "key_var": key_var,
+            "key_set": bool(os.getenv(key_var)),
         }
     )
 
