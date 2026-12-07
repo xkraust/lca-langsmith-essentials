@@ -1,5 +1,9 @@
 # Repository Guidelines
 
+## Branch Policy
+
+Always work directly on `main`. Never create a new branch for any task in this repository. Check the current branch before making changes and use `main` for all work and commits.
+
 ## Project Structure & Module Organization
 
 This LangSmith Essentials course repository implements the fictional LangSlice pizzeria in two independent Python 3.11+ projects:
