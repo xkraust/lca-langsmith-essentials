@@ -290,21 +290,19 @@ def add_pizza_to_order(
     resolved: list[dict[str, Any]] = []
     unknown: list[str] = []
 
-    #                     FIX
-    ##################################################
-    # out_of_stock: list[str] = []
-    ##################################################
+
+    out_of_stock: list[str] = []
+
 
     for requested in requested_toppings:
         ingredient = db.get_ingredient(requested)
         if ingredient is None:
             unknown.append(requested)
 
-        #                     FIX
-        ##################################################
-        # elif ingredient["stock_units"] <= 0:
-        #     out_of_stock.append(requested)
-        ##################################################
+
+        elif ingredient["stock_units"] <= 0:
+            out_of_stock.append(requested)
+
 
         else:
             resolved.append(ingredient)
@@ -318,17 +316,14 @@ def add_pizza_to_order(
             "available_toppings": [t["name"] for t in db.list_toppings(in_stock_only=False)],
         }
     
-    #                     FIX
-    ##################################################
-    # if out_of_stock:
-    #     return {
-    #         "status": "rejected",
-    #         "reason": "out_of_stock",
-    #         "message": f"We're out of: {', '.join(out_of_stock)}.",
-    #         "out_of_stock_toppings": out_of_stock,
-    #         "available_toppings": [t["name"] for t in db.list_toppings()],
-    #     }
-    ##################################################
+    if out_of_stock:
+        return {
+            "status": "rejected",
+            "reason": "out_of_stock",
+            "message": f"We're out of: {', '.join(out_of_stock)}.",
+            "out_of_stock_toppings": out_of_stock,
+            "available_toppings": [t["name"] for t in db.list_toppings()],
+        }
 
     if no_cheese:
         resolved = [i for i in resolved if i["name"] not in {"mozzarella", "extra cheese"}]
