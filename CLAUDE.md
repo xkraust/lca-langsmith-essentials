@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Always work directly on `main`. Never create a new branch for any task in this repository. Check the current branch before making changes and use `main` for all work and commits.
 
+## Session handoff
+
+Before ending a work session, update `stav.md` in Czech, including sessions devoted only to analysis or discussion. Add a dated summary of completed work, topics analyzed or investigated, findings, validation results, decisions, and remaining next steps. Keep the current status and continuation instructions accurate while preserving useful history. Distinguish verified results from expectations and never include secrets.
+
 ## What this repo is
 
 Course repo for **LangSmith Essentials**. "LangSlice" is a fictional pizzeria; the agent answers shop questions and takes pizza orders, and every run traces to LangSmith. The agent contains **two deliberate bugs** (documented in `BUGS.md`, both in `agent.py` tool implementations) — finding them in traces is the course exercise. Do not "fix" them unless explicitly asked; they are the point of the material.

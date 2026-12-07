@@ -1,6 +1,6 @@
 # Stav práce
 
-Zapsáno 7. 12. 2026. Větev: `local/anthropic-model`.
+Aktualizováno 7. 12. 2026. Pracovní větev: `main`. Nové větve nezakládat.
 
 ## Spuštění na jiném počítači
 
@@ -9,7 +9,7 @@ Potřebné nástroje: [Git](https://git-scm.com/) a [uv](https://docs.astral.sh/
 ```bash
 git clone https://github.com/xkraust/lca-langsmith-essentials.git
 cd lca-langsmith-essentials
-git switch local/anthropic-model
+git switch main
 ```
 
 ### Soubor `.env`
@@ -51,7 +51,7 @@ uv run langgraph dev
 - Chat UI kontroluje API klíč podle poskytovatele modelu (dřív vyžadovalo OpenAI).
 - Přidán `CLAUDE.md`.
 - Prošli jsme: smyčku agenta, nástroje a jejich schéma, `thread_id`, cestu zprávy z UI k agentovi, čtení traces.
-- Nalezena **chyba 1**: `add_pizza_to_order` nekontroluje `stock_units`. Ověřeno v traces (ananas, `stock_units: 0`).
+- Nalezena a následně opravena **chyba 1** v `langgraph-agent/agent.py`: `add_pizza_to_order` nově kontroluje `stock_units` a odmítá vyprodané suroviny. Oprava zatím není přenesena do `claude-sdk-agent/`.
 - V LangSmith vytvořen dataset `langslice-dataset` s 1 příkladem:
   „Jmenuji se <jméno>, osobní odběr. Chci velkou pizzu na tenkém těstě s ananasem.“
 - Evaluace s chybou: experiment `stock-baseline-3256cf5e`, skóre **0.00**.
@@ -60,16 +60,34 @@ Dataset, traces a experimenty jsou uložené v LangSmith, takže doma budou dost
 
 ## Kde pokračovat
 
-1. V `langgraph-agent/agent.py`, funkci `add_pizza_to_order`, odkomentovat **tři** bloky `FIX`:
-   - `out_of_stock: list[str] = []`
-   - `elif ingredient["stock_units"] <= 0:` a `out_of_stock.append(requested)`
-   - `if out_of_stock:` s celým `return`
+Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace po opravě má na sdíleném screenshotu skóre **1.00**; význam a omezení skóre jsou popsány níže.
 
-   Blok `FIX` v `confirm_order` zatím nechat.
-2. V `langgraph-agent/eval.py` vrátit `experiment_prefix="stock-fixed"` (teď je `"stock-baseline"`).
-3. Ve složce `langgraph-agent` spustit `uv run python eval.py`. Očekávané skóre je 1.00.
-4. V datasetu na záložce **Experiments** porovnat oba běhy.
-5. V chatu v nové konverzaci zopakovat objednávku s ananasem.
+1. Navázat na rozbor evaluace nebo vybrat další téma níže. Uživatel rozhodl evaluátor zatím ponechat beze změny.
+2. Případně zopakovat objednávku s ananasem v nové konverzaci chatu; toto ruční ověření v chatu nebylo v této session doloženo.
+3. Pro další běh evaluace spustit `uv run python eval.py` ze složky `langgraph-agent`. Server `langgraph dev` k tomu nemusí běžet.
+4. Chybu 2 v `confirm_order` zatím ponechat jako další cvičení.
+
+## Session 7. 12. 2026 — merge, oprava zásob a rozbor evaluace
+
+### Provedené změny a ověření
+
+- Ověřen remote `https://github.com/xkraust/lca-langsmith-essentials.git` a stav větví. Jediná větev s chybějícími změnami byla `local/anthropic-model`; ostatní změny už byly v `main` přes merge nebo squash.
+- Uživatel provedl merge ve VS Code. Konflikt v `langgraph-agent/uv.lock` byl vyřešen zachováním `anthropic` 2.12.0 z `main`. Merge byl ověřen i na GitHubu.
+- Uživatel ručně aktivoval všechny tři bloky opravy v `add_pizza_to_order`. Při kontrole mezikroku se zjistilo, že samotné rozpoznání vyprodané suroviny bez odmítacího bloku by ji pouze tiše vynechalo.
+- Přímý lokální test izolované funkce prošel: ananas → `out_of_stock`, dostupné pepperoni → `added`, neznámá surovina → `unknown_topping`. U odmítnutí nebyla přidána pizza. Test nevolal model ani externí API.
+- Přidán `AGENTS.md`; do něj i `CLAUDE.md` zapsáno pravidlo pracovat vždy na `main` bez zakládání větví.
+- `langgraph-agent/eval.py` používá `experiment_prefix="stock-fixed"`. Oprava, průvodce, prefix i pravidlo větve byly commitnuty a pushnuty; poslední ověřený commit před tímto zápisem je `ae0e027`.
+- Nyní do obou souborů pokynů přidána povinnost na konci session aktualizovat `stav.md`, včetně shrnutí analýzy a zkoumání.
+
+### Co jsme analyzovali a zjistili
+
+- Prošli jsme `eval.py`: funkce `evaluate` propojuje dataset, `evaluation_target` a `ingredient_stock_evaluator`. Target spouští agenta pro uživatelské zprávy a vrací historii včetně výsledků nástrojů.
+- Rozlišili jsme argumenty volání nástroje (požadovaná pizza) a jeho výsledek (přijetí či odmítnutí). Na uživatelem sdíleném screenshotu experimentu `stock-fixed-95cefc8a` bylo skóre **1.00** a odmítnutí ananasu s `reason: "out_of_stock"`. Experiment `stock-fixed-f261f063` byl zmíněn, jeho konkrétní trace jsme neověřovali.
+- Evaluátor prochází výstupní zprávy odzadu a hodnotí nejnovější výsledek nástroje obsahující `order`. Kontroluje suroviny v `order["pizzas"]` proti skladovému katalogu.
+- Odmítnutí vyprodané suroviny neobsahuje `order`, proto evaluátor může dojít až k prázdné objednávce ze `start_order`. Pro prázdný seznam pizz nevolá `get_ingredient` a vrátí skóre 1. I při úplné absenci objednávky vrací 1 s komentářem `No order found.`
+- Skóre 1 tedy samo nedokazuje správný důvod odmítnutí. Neodhalí například vynechání požadované suroviny nebo neprovedení objednávky. Viditelné volání `get_ingredient` v tomto trace patřilo nástroji `add_pizza_to_order`.
+- Probrán návrh přesnějšího testu: ověřit požadované toppings, jejich nedostupnost, spojit volání a výsledek přes `tool_call_id`, potvrdit odmítnutí `out_of_stock` a nepřidání pizzy. Doplnit také pozitivní případ se skladovou surovinou.
+- **Rozhodnutí uživatele:** evaluátor zatím neměnit. Rozšíření zůstává námětem pro další práci.
 
 ## Další témata
 

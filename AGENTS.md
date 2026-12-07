@@ -4,6 +4,10 @@
 
 Always work directly on `main`. Never create a new branch for any task in this repository. Check the current branch before making changes and use `main` for all work and commits.
 
+## Session Handoff
+
+Before ending a work session, update `stav.md` in Czech, including sessions devoted only to analysis or discussion. Add a dated summary of completed work, topics analyzed or investigated, findings, validation results, decisions, and remaining next steps. Keep the current status and continuation instructions accurate while preserving useful history. Distinguish verified results from expectations and never include secrets.
+
 ## Project Structure & Module Organization
 
 This LangSmith Essentials course repository implements the fictional LangSlice pizzeria in two independent Python 3.11+ projects:
