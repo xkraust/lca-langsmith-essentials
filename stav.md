@@ -108,6 +108,13 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 - Podle dokumentace se v tomto zobrazení filtruje přes lištu `Search…` (např. `input:~"ananas"`, `latency:>5`, `status:error`). Rozsah vlevo (`in root run`) omezuje hledání na kořenový běh; pro vnořené nástroje přepnout na `Any run` nebo pohled `Runs`.
 - V účtu uživatele zatím neověřeno. Zdroj: https://docs.langchain.com/langsmith/filter-traces
 
+### Graf stavu toppings v UI (zamítnuto)
+
+- Zvažováno zobrazit po potvrzení objednávky graf `stock_units`, případně přes OpenUI (https://github.com/thesysdev/openui).
+- OpenUI je generativní UI: graf by popisoval model ve své odpovědi. Znamenalo by to změnu systémového promptu (a tím traces i nutnost zrcadlit do `claude-sdk-agent`) a CDN balíček o velikosti asi 3 MB. Jako jednodušší varianta navržen endpoint `/ui/stock` a SVG graf v `ui/index.html`.
+- Zjištěno: `confirm_order` zásoby neodečítá, `stock_units` jsou v `database.py` pevné. Graf by se tedy po objednávkách neměnil.
+- **Rozhodnutí uživatele:** nedělat.
+
 ### Zbývá (volitelné)
 
 - Převzít novinky z `upstream/main` (Gateway autentizace, aktualizace `opentelemetry-api` kvůli CVE-2026-126360) přes `git merge upstream/main`.
