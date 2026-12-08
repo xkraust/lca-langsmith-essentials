@@ -1,6 +1,6 @@
 # Stav práce
 
-Aktualizováno 7. 12. 2026. Pracovní větev: `main`. Nové větve nezakládat.
+Aktualizováno 8. 12. 2026. Pracovní větev: `main`. Nové větve nezakládat.
 
 ## Spuštění na jiném počítači
 
@@ -88,6 +88,31 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 - Skóre 1 tedy samo nedokazuje správný důvod odmítnutí. Neodhalí například vynechání požadované suroviny nebo neprovedení objednávky. Viditelné volání `get_ingredient` v tomto trace patřilo nástroji `add_pizza_to_order`.
 - Probrán návrh přesnějšího testu: ověřit požadované toppings, jejich nedostupnost, spojit volání a výsledek přes `tool_call_id`, potvrdit odmítnutí `out_of_stock` a nepřidání pizzy. Doplnit také pozitivní případ se skladovou surovinou.
 - **Rozhodnutí uživatele:** evaluátor zatím neměnit. Rozšíření zůstává námětem pro další práci.
+
+## Session 8. 12. 2026 — přepojení `main` na fork
+
+### Zjištění
+
+- Lokální `main` sledovala `upstream/main` (repozitář kurzu), ne `origin/main` (fork), takže v ní chyběla vlastní práce.
+
+### Provedené změny a ověření
+
+- Lokální `main` nastavena na `origin/main` (`460d66b`) a sleduje ji. Před tím ověřeno, že neobsahovala žádné commity mimo `upstream/main`.
+- Push do `upstream` zablokován (`git remote set-url --push upstream DISABLED`). Jde o lokální nastavení, na jiném počítači je potřeba ho zopakovat.
+- `uv sync` v `langgraph-agent/` proběhl (`anthropic` 2.11.0 → 2.12.0).
+- `check_setup.py` spadl na `UnicodeEncodeError` (`cp1250`) při přesměrovaném výstupu; s `PYTHONUTF8=1` doběhl. Jediné upozornění: `OPENAI_API_KEY`.
+- Ověřeno, že `ANTHROPIC_API_KEY` je v `.env` vyplněný. Agent ani evaluace spuštěny nebyly.
+
+### Filtrování traces v LangSmith
+
+- Podle dokumentace se v tomto zobrazení filtruje přes lištu `Search…` (např. `input:~"ananas"`, `latency:>5`, `status:error`). Rozsah vlevo (`in root run`) omezuje hledání na kořenový běh; pro vnořené nástroje přepnout na `Any run` nebo pohled `Runs`.
+- V účtu uživatele zatím neověřeno. Zdroj: https://docs.langchain.com/langsmith/filter-traces
+
+### Zbývá (volitelné)
+
+- Převzít novinky z `upstream/main` (Gateway autentizace, aktualizace `opentelemetry-api` kvůli CVE-2026-126360) přes `git merge upstream/main`.
+- Zkušební merge hlásil konflikty v `langgraph-agent/`: `pyproject.toml`, `uv.lock`, `run_agent.py`, `ui/app.py`, `ui/index.html`.
+- Navržené řešení (zatím neodsouhlaseno): ponechat `langchain-anthropic>=1.7.12`, vzít `langchain-openai>=1.4.1`, `uv.lock` přegenerovat a u zbylých tří souborů převzít verzi z kurzu (bez kontroly API klíče).
 
 ## Další témata
 
