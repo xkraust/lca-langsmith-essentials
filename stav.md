@@ -55,17 +55,58 @@ uv run langgraph dev
 - V LangSmith vytvořen dataset `langslice-dataset` s 1 příkladem:
   „Jmenuji se <jméno>, osobní odběr. Chci velkou pizzu na tenkém těstě s ananasem.“
 - Evaluace s chybou: experiment `stock-baseline-3256cf5e`, skóre **0.00**.
+- Opravena **chyba 2** v `confirm_order` (minimum pro rozvoz počítá i pizzy). Do `claude-sdk-agent/` nepřeneseno.
+- Modul 3 (nasazení přes `langgraph deploy`) přeskočen: vyžaduje placený plán LangSmith (Plus).
+- V LangSmith uložen `ANTHROPIC_API_KEY` jako workspace secret pro LLM-as-a-judge (podle uživatele).
 
 Dataset, traces a experimenty jsou uložené v LangSmith, takže doma budou dostupné pod stejným účtem. Rozdělané objednávky v paměti se nepřenášejí.
 
 ## Kde pokračovat
 
-Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace po opravě má na sdíleném screenshotu skóre **1.00**; význam a omezení skóre jsou popsány níže.
+**Další krok: Modul 4, sentiment evaluátor (LLM-as-a-judge), verze 1.** Obě chyby jsou opravené jen v `langgraph-agent`, modul 3 je přeskočený a Anthropic klíč je v LangSmith uložený. Pořadí je důležité: **nejdřív založit evaluátor, pak nahrát traces.** `upload_traces.py` posouvá časy konverzací na „teď“, takže je evaluátor bere jako nové.
 
-1. Navázat na rozbor evaluace nebo vybrat další téma níže. Uživatel rozhodl evaluátor zatím ponechat beze změny.
-2. Případně zopakovat objednávku s ananasem v nové konverzaci chatu; toto ruční ověření v chatu nebylo v této session doloženo.
-3. Pro další běh evaluace spustit `uv run python eval.py` ze složky `langgraph-agent`. Server `langgraph dev` k tomu nemusí běžet.
-4. Chyba 2 v `confirm_order` je opravena (8. 12. 2026); zbývá ji případně ověřit v chatu objednávkou s rozvozem jen s pizzami.
+### Krok 1: založit evaluátor v LangSmith (ručně v UI)
+
+1. **Tracing** → projekt `langslice-pizza-agent` → záložka **Online Evaluators** → **+ Evaluator** → **LLM-as-a-Judge Evaluator** (pod **Create from scratch**).
+2. Název: `sentiment`.
+3. **Trigger On / Source:** **Threads**.
+4. **Sampling Rate:** 100 % (hodnota `1`), bez filtrů.
+5. **Advanced → Thread Idle Time:** 2 minuty (výchozí 10). Platí pro celý projekt.
+6. **Model:** poskytovatel Anthropic, model Claude (Haiku 5.5 je levný, Sonnet 5.5 přesnější). Pokud Anthropic v nabídce není, řešit dál.
+7. **Prompt:** verze 1 z `README.md` (sekce „Version 1, tone only (4.1)“). Proměnnou `{{{human_ai_pairs}}}` namapovat na pole vlákna `human_ai_pairs`.
+8. **Feedback:** key `sentiment`, popis `Customer sentiment score as 1 (clearly positive) or 0 (negative)`, typ **Boolean**.
+9. **Create**.
+
+### Krok 2: nahrát konverzace z kurzu
+
+Agent už chybu 2 nemá, takže nespokojené konverzace sám nevytvoří. Proto se nahrávají připravené konverzace z kurzu, které ji obsahují:
+
+```bash
+cd langgraph-agent/traces
+uv sync
+uv run python upload_traces.py --input traces-2.json
+```
+
+Nahraje se do `LANGSMITH_PROJECT` (`langslice-pizza-agent`). Asi po 2 minutách nečinnosti vlákna se v záložce **Threads** objeví hodnocení `sentiment`.
+
+### Krok 3 a dál
+
+- Projít výsledky, ruční kontrola v annotation queue, pak **verze 2** promptu (tón i výsledek, sekce „Version 2“ v `README.md`).
+- Pokud se evaluátor nespustí: **Logs** u řádku evaluátoru.
+
+### Poznámky k modulu 4
+
+- Prompt v README je vyladěný na OpenAI, s Claude se hodnocení může od lekce lišit.
+- Neověřeno: zda jsou online evaluátory dostupné na free plánu (u záložky na screenshotu štítek Plus nebyl) a zda nabídka modelů obsahuje Anthropic.
+- Evaluátor se 100 % vzorkováním hodnotí i vlastní konverzace z chatu, každá stojí pár volání modelu.
+- Zdroj: https://docs.langchain.com/langsmith/online-evaluations-multi-turn
+
+### Ostatní otevřené body
+
+- Chybu 2 případně ověřit v chatu objednávkou s rozvozem jen s pizzami (zatím jen lokální test bez modelu).
+- Případně zopakovat objednávku s ananasem v chatu (ruční ověření chyby 1 nebylo doloženo).
+- Offline evaluace: `uv run python eval.py` ze složky `langgraph-agent` (server nemusí běžet).
+- Na jiném počítači po naklonování lze znovu zablokovat push do `upstream`, pokud se přidá: `git remote set-url --push upstream DISABLED`.
 
 ## Session 7. 12. 2026 — merge, oprava zásob a rozbor evaluace
 
@@ -121,6 +162,14 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 - Uživatel se rozhodl vyvolání chyby v traces přeskočit.
 - Přímý lokální test nástrojů bez modelu prošel: rozvoz jen s pizzami za 43 $ → `confirmed`; rozvoz za 11 $ → `rejected`, `order_subtotal: 11.0`, `short_by: 14.0`; osobní odběr za 11 $ → `confirmed`.
 - Agent ani evaluace přes model po opravě spuštěny nebyly.
+
+### Příprava modulu 4
+
+- Ověřeno v `README.md`: sentiment evaluátor je online LLM-as-a-judge v LangSmith UI, hodnotí celá vlákna, prompty mají dvě verze.
+- Rozhodnutí uživatele: soudce poběží na Claude místo OpenAI. Probráno, že klíč z `.env` LangSmith nevidí a musí být uložen jako workspace secret. Uživatel ho uložil.
+- Modul 3 přeskočen kvůli placenému plánu.
+- Ověřeno v `traces/upload_traces.py`: časy nahraných běhů se posouvají k aktuálnímu času. Z toho plyne pořadí: nejdřív evaluátor, pak upload.
+- Postup je v sekci „Kde pokračovat“. Evaluátor zatím nebyl založen a `traces-2.json` nebyl nahrán.
 
 ### Zbývá (volitelné)
 
