@@ -65,7 +65,7 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 1. Navázat na rozbor evaluace nebo vybrat další téma níže. Uživatel rozhodl evaluátor zatím ponechat beze změny.
 2. Případně zopakovat objednávku s ananasem v nové konverzaci chatu; toto ruční ověření v chatu nebylo v této session doloženo.
 3. Pro další běh evaluace spustit `uv run python eval.py` ze složky `langgraph-agent`. Server `langgraph dev` k tomu nemusí běžet.
-4. Chybu 2 v `confirm_order` zatím ponechat jako další cvičení.
+4. Chyba 2 v `confirm_order` je opravena (8. 12. 2026); zbývá ji případně ověřit v chatu objednávkou s rozvozem jen s pizzami.
 
 ## Session 7. 12. 2026 — merge, oprava zásob a rozbor evaluace
 
@@ -115,6 +115,13 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 - Zjištěno: `confirm_order` zásoby neodečítá, `stock_units` jsou v `database.py` pevné. Graf by se tedy po objednávkách neměnil.
 - **Rozhodnutí uživatele:** nedělat.
 
+### Oprava chyby 2
+
+- V `confirm_order` (`langgraph-agent/agent.py`) se minimum pro rozvoz nově počítá z `db.order_summary(order)["subtotal"]` (pizzy, přílohy i nápoje), ne jen z příloh. Použita připravená oprava `FIX`. Do `claude-sdk-agent/` zatím nepřeneseno.
+- Uživatel se rozhodl vyvolání chyby v traces přeskočit.
+- Přímý lokální test nástrojů bez modelu prošel: rozvoz jen s pizzami za 43 $ → `confirmed`; rozvoz za 11 $ → `rejected`, `order_subtotal: 11.0`, `short_by: 14.0`; osobní odběr za 11 $ → `confirmed`.
+- Agent ani evaluace přes model po opravě spuštěny nebyly.
+
 ### Zbývá (volitelné)
 
 - Převzít novinky z `upstream/main` (Gateway autentizace, aktualizace `opentelemetry-api` kvůli CVE-2026-126360) přes `git merge upstream/main`.
@@ -125,6 +132,5 @@ Oprava kontroly zásob i změna prefixu na `stock-fixed` jsou hotové. Evaluace 
 
 - Oprava z bloků `FIX` neřeší `modify_pizza`, kterým lze vyprodanou surovinu stále přidat.
 - Přidat do datasetu i příklad, kde je vše skladem.
-- **Chyba 2**: `confirm_order` počítá minimum pro rozvoz jen z příloh. Vyvolat objednávkou s rozvozem za více než 25 $ bez příloh.
 - Hodnocení nálady zákazníka pomocí LLM (verze 1 a 2 v `README.md`); vyžaduje `OPENAI_API_KEY` jako secret v LangSmith.
 - Opravy případně přenést i do `claude-sdk-agent/`.

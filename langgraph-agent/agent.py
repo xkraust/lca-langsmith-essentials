@@ -594,11 +594,9 @@ def confirm_order(*, runtime: ToolRuntime) -> dict[str, Any]:
     # Delivery orders have to clear the shop's order minimum before the driver
     # will take them out.
     if order["order_type"] == "delivery":
-        subtotal = float(sum(side["price"] * side["quantity"] for side in order["sides"]))
-
         #                     FIX
         ##################################################
-        # subtotal = float(db.order_summary(order)["subtotal"])
+        subtotal = float(db.order_summary(order)["subtotal"])
         ##################################################
 
         if subtotal < db.DELIVERY_MINIMUM:
