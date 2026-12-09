@@ -1,6 +1,6 @@
 # Stav práce
 
-Aktualizováno 8. 12. 2026. Pracovní větev: `main`. Nové větve nezakládat.
+Aktualizováno 9. 12. 2026. Pracovní větev: `main`. Nové větve nezakládat.
 
 ## Spuštění na jiném počítači
 
@@ -58,18 +58,19 @@ uv run langgraph dev
 - Opravena **chyba 2** v `confirm_order` (minimum pro rozvoz počítá i pizzy). Do `claude-sdk-agent/` nepřeneseno.
 - Modul 3 (nasazení přes `langgraph deploy`) přeskočen: vyžaduje placený plán LangSmith (Plus).
 - V LangSmith uložen `ANTHROPIC_API_KEY` jako workspace secret pro LLM-as-a-judge (podle uživatele).
-- Modul 4: vytvořen online evaluátor `sentiment` s Claude, nahráno 10 konverzací z `traces-2.json`, ověřeno 10 úspěšných hodnocení (8× 0, 2× 1) v Logs i přes API. Nevyřešený problém: prázdný sloupec Feedback v Threads, přestože API skóre vrací.
+- Modul 4: vytvořen online evaluátor `sentiment` s Claude, nahráno 10 konverzací z `traces-2.json`, ověřeno 10 úspěšných hodnocení (8× 0, 2× 1) v Logs, přes API i ve sloupci Feedback v Threads (9. 12.).
 
 Dataset, traces a experimenty jsou uložené v LangSmith, takže doma budou dostupné pod stejným účtem. Rozdělané objednávky v paměti se nepřenášejí.
 
 ## Kde pokračovat
 
-**Pokračování 9. 12. 2026: dořešit zobrazení feedbacku v UI, pak pokračovat modulem 4.** Uživatel na konci session potvrdil, že skóre v Threads stále nejsou vidět ani po doporučeném ověření v prohlížeči. Přímé čtení LangSmith API přitom potvrdilo skóre u všech 10 nahraných vláken (8× 0, 2× 1), správné `group_by=thread_id` a mapování `human_ai_pairs`. Endpoint threads/query vrací neprázdné `feedback_stats` včetně nul; data tedy nechybí. Projektový souhrn přesto vrací `contains_thread_feedback=false`, zatímco souhrny vláken mají true — možná souvislost s UI, nikoli prokázaná příčina.
+**Pokračovat modulem 4.** Zobrazení feedbacku v Threads je 9. 12. 2026 vyřešené: sloupec Feedback ukazuje skóre u všech 10 nahraných vláken (viz session 9. 12.). Hlášení LangSmith není potřeba.
 
-1. Navázat na doložený rozdíl UI/API; neopakovat celé zakládání evaluátoru ani upload. Konfigurace: Enabled, Threads, sampling 100 %, ChatAnthropic `claude-opus-5-5`, prompt verze 1. Skutečné idle time nebylo ověřeno (postup požadoval 2 minuty).
-2. Zkusit dostupnost vzdáleného ovládání prohlížeče; 8. 12. byl browser host/native pipe nedostupný. Je-li dostupné, ověřit přímo přehled Threads a jeho zobrazení feedbacku. Jinak připravit konkrétní hlášení LangSmith s výsledky API a screenshoty. Hlášení dosud nebylo odesláno; bez pokynu uživatele ho neposílat.
-3. API přístup funguje přes existující `.env` a Python v `langgraph-agent/traces/.venv/Scripts/python.exe`; sandbox síť blokoval, povolené čtecí dotazy mimo něj uspěly. Preferovat `client.threads.query()` a `client.runs.query()`. Klíč nevypisovat a nic nepřepisovat v LangSmith.
-4. Po dořešení zobrazení, nebo pokud uživatel zvolí pokračovat kurzem, ručně posoudit dvě pozitivně hodnocené konverzace (Ray a Meera) a odůvodnění z Traces/Logs. Poté annotation queue a verze 2 promptu. Verze 2 zatím nebyla nastavena.
+1. Ručně posoudit dvě pozitivně hodnocené konverzace (Ray a Meera) a odůvodnění soudce z Traces/Logs. Soudce je hodnotí kladně kvůli klidnému tónu, přestože objednávka nebyla dokončena — kandidáti na falešná pozitiva.
+2. Poté annotation queue a verze 2 promptu (tón i výsledek, sekce „Version 2“ v `README.md`). Verze 2 zatím nebyla nastavena.
+3. Konfigurace evaluátoru: Enabled, Threads, sampling 100 %, ChatAnthropic `claude-opus-5-5`, prompt verze 1. Skutečné idle time nebylo ověřeno (postup požadoval 2 minuty).
+4. Tipy k UI: v Threads je sloupec Feedback až úplně vpravo (posunout tabulku). Výchozí rozsah je „Last 1 day“; nahraná vlákna z 7.–8. 12. jsou celá vidět až s „Last 7 days“. Retence projektu je 14 dní.
+5. API přístup funguje přes existující `.env` a Python v `langgraph-agent/traces/.venv/Scripts/python.exe` (preferovat `client.threads.query()`, `client.runs.query()`; klíč nevypisovat). Ovládání prohlížeče (Claude in Chrome) 9. 12. fungovalo s přihlášeným účtem.
 
 ### Referenční postup — krok 1: založení evaluátoru (dokončeno)
 
@@ -278,3 +279,10 @@ Upload míří do `LANGSMITH_PROJECT` (`langslice-pizza-agent`). Hodnocení se s
 - Veškerý dnešní postup, opravy předchozích předpokladů, výsledky kontrol i zbývající kroky jsou v tomto souboru. Úvodní přehled a sekce „Kde pokračovat“ aktualizovány; starší záznamy ponechány jako historie tehdejších zjištění.
 - Změněn pouze `stav.md`; kód agenta, evaluátor, nahraná data ani tajné údaje nebyly při diagnostice měněny. Žádné hlášení podpoře nebylo odesláno a verze 2 nebyla nasazena.
 - Validace dokumentace: `git diff --check`. Stav uložen do lokálního commitu na `main`; push v této session není součástí uložení.
+
+## Session 9. 12. 2026 — zobrazení feedbacku v Threads vyřešeno
+
+- Ovládání prohlížeče (Claude in Chrome) tentokrát fungovalo; uživatel byl v LangSmith přihlášen. V UI se pouze četlo, nic se neměnilo.
+- Projekt `langslice-pizza-agent` → Tracing → Threads: sloupec Feedback (úplně vpravo, je nutné posunout tabulku) zobrazuje `sentiment` u všech nahraných vláken. S rozsahem „Last 1 day“ bylo vidět 7 vláken, s „Last 7 days“ 14 vláken, z toho 10 nahraných se skóre: Ray a Meera 1.00, Sasha, Denise, Alina, Nadia, Cole, Tom, Dana a Owen 0.00. Čtyři vlastní konverzace z 3.–7. 12. skóre nemají (byly před založením evaluátoru). Souhrn v panelu Stats: Thread Feedback sentiment µ 0.20 — odpovídá API.
+- Příčina včerejšího prázdného sloupce nebyla zjištěna. Nejpravděpodobnější je zpožděná agregace feedbacku na úrovni vláken v LangSmith, která se mezitím dopočítala; jde o hypotézu. Hlášení podpoře se neposílá.
+- Kód, evaluátor ani data nebyly měněny. Dalším krokem je ruční posouzení konverzací Ray a Meera a verze 2 promptu.
